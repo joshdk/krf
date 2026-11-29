@@ -28,6 +28,10 @@ func TestGitMatcher(t *testing.T) { //nolint:funlen
 	}
 
 	gitStatusSubdir := git.Status{
+		"subdir/testdata/pod.patch.yaml": &git.FileStatus{
+			Staging:  git.Added,
+			Worktree: git.Unmodified,
+		},
 		"subdir/testdata/service.yaml": &git.FileStatus{
 			Staging:  git.Modified,
 			Worktree: git.Unmodified,
@@ -63,6 +67,7 @@ func TestGitMatcher(t *testing.T) { //nolint:funlen
 			title:   "file added",
 			matcher: must(matcher.NewTestGitMatcher("/root/repo/subdir", "/root/repo", gitStatusSubdir, "added")),
 			matches: []string{
+				"Pod/test-pod",
 				"Service/my-service",
 			},
 		},
@@ -78,7 +83,6 @@ func TestGitMatcher(t *testing.T) { //nolint:funlen
 			matcher: must(matcher.NewTestGitMatcher("/root/repo/subdir", "/root/repo", gitStatusSubdir, "?")),
 			matches: []string{
 				"ClusterRoleBinding/read-secrets-global",
-				"Pod/test-pod",
 			},
 		},
 	})

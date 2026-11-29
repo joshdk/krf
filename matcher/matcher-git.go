@@ -73,13 +73,9 @@ func newGitMatcher(getwd func() (string, error), statusFn func() (string, git.St
 		return nil, err
 	}
 
-	relRoot, err := filepath.Rel(gitDir, currentDir)
-	if err != nil {
-		return nil, err
-	}
-
 	return gitMatcher{
-		relRoot:    relRoot,
+		currentDir: currentDir,
+		gitDir:     gitDir,
 		status:     status,
 		statusCode: statusCode,
 	}, nil
@@ -88,7 +84,8 @@ func newGitMatcher(getwd func() (string, error), statusFn func() (string, git.St
 type gitMatcher struct {
 	status     git.Status
 	statusCode git.StatusCode
-	relRoot    string
+	currentDir string
+	gitDir     string
 }
 
 func (m gitMatcher) Matches(item resources.Resource) bool {
@@ -97,16 +94,23 @@ func (m gitMatcher) Matches(item resources.Resource) bool {
 		return false
 	}
 
-	fullFile := filepath.Join(m.relRoot, filename)
+	if !filepath.IsAbs(filename) {
+		filename = filepath.Join(m.currentDir, filename)
+	}
 
-	fileStatus, ok := m.status[fullFile]
+	relFile, err := filepath.Rel(m.gitDir, filename)
+	if err != nil {
+		return false
+	}
+
+	fileStatus, ok := m.status[relFile]
 	if !ok {
 		fileStatus = &git.FileStatus{Worktree: git.Untracked, Staging: git.Untracked}
 	}
 
 	switch m.statusCode { //nolint:exhaustive
 	case git.Added:
-		return fileStatus.Staging == git.Modified
+		return fileStatus.Staging == git.Modified || fileStatus.Staging == git.Added || fileStatus.Worktree == git.Added
 	case git.Modified:
 		return fileStatus.Staging == git.Modified || fileStatus.Worktree == git.Modified
 	case git.Unmodified:
