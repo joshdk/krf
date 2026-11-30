@@ -15,6 +15,10 @@ import (
 
 // Table prints each given resources.Resource as a row in a formatted table.
 func Table(w io.Writer, items []resources.Resource) error {
+	if len(items) == 0 {
+		return nil
+	}
+
 	headers := []any{"Namespace", "API Version", "Kind", "Name"}
 
 	// Check if any of the resources were decoded from a file opposed to from
