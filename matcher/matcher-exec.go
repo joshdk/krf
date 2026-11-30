@@ -27,7 +27,12 @@ func NewExecMatcher(command string) (Matcher, error) {
 
 	args := tokens.Strings()
 
-	return execMatcher{args[0], args[1:]}, nil
+	path, err := exec.LookPath(args[0])
+	if err != nil {
+		return nil, err
+	}
+
+	return execMatcher{path, args[1:]}, nil
 }
 
 type execMatcher struct {
@@ -43,12 +48,14 @@ func (m execMatcher) Matches(item resources.Resource) bool {
 		return false
 	}
 
-	// Restrict command execution to a conservative 2 seconds.
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	const executionTimeout = 2 * time.Second
+
+	ctx, cancel := context.WithTimeout(context.Background(), executionTimeout)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, m.command, m.arguments...)
 	cmd.Stdin = bytes.NewBuffer(data)
+	cmd.WaitDelay = executionTimeout
 
 	// Configure several helpful environment variable values into executed
 	// process. Can be used for e.g. short-circuiting to avoid parsing the
